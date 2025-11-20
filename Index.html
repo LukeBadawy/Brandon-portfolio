@@ -436,39 +436,52 @@
 
     function createSun() {
         sunGroup = new THREE.Group();
-        const sunVoxelSize = 6; 
+        const sunVoxelSize = 5;
         const geo = new THREE.BoxGeometry(sunVoxelSize, sunVoxelSize, sunVoxelSize);
         
-        const mat = new THREE.MeshStandardMaterial({
-            color: 0xff8c00,
+        const outerMat = new THREE.MeshStandardMaterial({
+            color: 0xffaa00,
             emissive: 0xff4500,
-            emissiveIntensity: 2.0, 
+            emissiveIntensity: 1.5,
             roughness: 1
         });
 
         const coreMat = new THREE.MeshStandardMaterial({
-            color: 0xfdb813,
+            color: 0xffd700,
             emissive: 0xffa500,
             emissiveIntensity: 3.0,
             roughness: 1
         });
 
-        const positions = [
-            {x:0, y:0, m: coreMat},
-            {x:1, y:0, m: mat}, {x:-1, y:0, m: mat}, 
-            {x:0, y:1, m: mat}, {x:0, y:-1, m: mat},
-            {x:1, y:1, m: mat}, {x:-1, y:1, m: mat}, 
-            {x:1, y:-1, m: mat}, {x:-1, y:-1, m: mat},
-        ];
+        const positions = [];
+        // Core center
+        positions.push({x:0, y:0, z:0, m: coreMat});
+
+        // Voxel Sphere Approximation
+        const r = 2;
+        for(let x=-r; x<=r; x++) {
+            for(let y=-r; y<=r; y++) {
+                for(let z=-r; z<=r; z++) {
+                    const d = Math.abs(x) + Math.abs(y) + Math.abs(z);
+                    if(d === 0) continue;
+                    if(d <= 2) {
+                        positions.push({x,y,z, m: coreMat});
+                    } else if (d === 3) {
+                        positions.push({x,y,z, m: outerMat});
+                    }
+                }
+            }
+        }
 
         positions.forEach(p => {
             const mesh = new THREE.Mesh(geo, p.m);
-            mesh.position.set(p.x * sunVoxelSize, p.y * sunVoxelSize, 0);
+            mesh.position.set(p.x * sunVoxelSize, p.y * sunVoxelSize, p.z * sunVoxelSize);
             sunGroup.add(mesh);
         });
 
-        sunGroup.position.set(-30, 25, -80);
-        sunGroup.rotation.y = Math.PI / 6;
+        // Positioned visible in the background sky
+        sunGroup.position.set(60, 40, -100);
+        sunGroup.rotation.y = -Math.PI / 4;
         scene.add(sunGroup);
     }
 
@@ -1406,8 +1419,9 @@
 
             // Sun
             if (sunGroup) {
-                sunGroup.position.y = 25 + Math.sin(time * 0.0005) * 1.0;
-                sunGroup.rotation.z = time * 0.0001;
+                sunGroup.position.y = 40 + Math.sin(time * 0.0005) * 2.0;
+                sunGroup.rotation.z = time * 0.0002;
+                sunGroup.rotation.y += 0.001;
             }
 
             // Foliage Logic (Updated with Grow Animation)
